@@ -85,23 +85,16 @@ function Invoke-Preview {
     $repo = Invoke-RestMethod -Uri "https://api.github.com/repos/$repoOwner/$repoName" -Headers @{ 'User-Agent' = 'cloudflare-starter-preview' } -TimeoutSec 30
     if ($repo.full_name -ine "$repoOwner/$repoName" -or $repo.private) { throw 'GitHub repository identity did not match.' }
     $initialPages = (Invoke-Cf Get 'pages/projects' $null).result
-    $initialWorkers = (Invoke-Cf Get 'workers/scripts' $null).result
-    if (@($initialPages | Where-Object { $_.name -eq $project }).Count -or @($initialWorkers | Where-Object { $_.id -eq $workerName }).Count) {
-        throw 'An approved resource already exists. Inspect it before retrying; no new actions were attempted.'
+    if (@($initialPages | Where-Object { $_.name -eq $project }).Count) {
+        throw 'An approved Pages project already exists. Inspect it before retrying.'
     }
-
-    Push-Location apps/api
-    try {
-        & bun x --no-install wrangler deploy --env preview --no-x-provision --autoconfig=false --message "v1.0.0 preview $previewCommit" | ForEach-Object { Log-Result $_ }
-        if ($LASTEXITCODE -ne 0) { throw 'Wrangler did not confirm the Worker deployment.' }
-    } finally { Pop-Location }
     $health = Get-LiveUrl "$worker/api/v1/health" @{ Origin = $frontend }
     if ($health.StatusCode -ne 200 -or $health.Headers['Access-Control-Allow-Origin'] -ne $frontend) {
         throw 'The Worker did not pass the health and allowed-origin checks.'
     }
     $disallowed = Get-LiveUrl "$worker/api/v1/health" @{ Origin = 'https://example.org' }
     if ($disallowed.Headers['Access-Control-Allow-Origin']) { throw 'The Worker allowed an unrelated origin.' }
-    Log-Result "Worker deployed and verified CORS at $worker/api/v1/health."
+    Log-Result "Previously deployed Worker passed CORS at $worker/api/v1/health."
 
     $body = @{
         name = $project
