@@ -1,0 +1,9 @@
+{
+  "id": "dashboard",
+  "requires": ["auth"],
+  "api": "./features/dashboard/routes",
+  "web": "./features/dashboard/routes",
+  "scripts": {
+    "test:reference": "playwright test --config playwright.reference.config.ts"
+  }
+}

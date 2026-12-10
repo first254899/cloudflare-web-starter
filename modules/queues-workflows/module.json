@@ -1,0 +1,88 @@
+{
+  "id": "queues-workflows",
+  "requires": ["durable-objects"],
+  "dependencies": {
+    "apps/api": {
+      "zod": "^4.6.6"
+    }
+  },
+  "worker": [
+    "import { processQueue } from \"./features/jobs/queue\";",
+    "export { JobWorkflow } from \"./features/jobs/workflow\";"
+  ],
+  "handlers": ["  queue: processQueue,"],
+  "wrangler": {
+    "local": {
+      "queues": {
+        "producers": [
+          {
+            "binding": "JOBS",
+            "queue": "starter-local-jobs"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "starter-local-jobs",
+            "max_retries": 3,
+            "dead_letter_queue": "starter-local-jobs-dlq"
+          }
+        ]
+      },
+      "workflows": [
+        {
+          "binding": "JOB_WORKFLOW",
+          "class_name": "JobWorkflow",
+          "name": "starter-local-workflow"
+        }
+      ]
+    },
+    "preview": {
+      "queues": {
+        "producers": [
+          {
+            "binding": "JOBS",
+            "queue": "replace-me-preview-jobs"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "replace-me-preview-jobs",
+            "max_retries": 3,
+            "dead_letter_queue": "replace-me-preview-jobs-dlq"
+          }
+        ]
+      },
+      "workflows": [
+        {
+          "binding": "JOB_WORKFLOW",
+          "class_name": "JobWorkflow",
+          "name": "replace-me-preview-workflow"
+        }
+      ]
+    },
+    "production": {
+      "queues": {
+        "producers": [
+          {
+            "binding": "JOBS",
+            "queue": "replace-me-production-jobs"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "replace-me-production-jobs",
+            "max_retries": 3,
+            "dead_letter_queue": "replace-me-production-jobs-dlq"
+          }
+        ]
+      },
+      "workflows": [
+        {
+          "binding": "JOB_WORKFLOW",
+          "class_name": "JobWorkflow",
+          "name": "replace-me-production-workflow"
+        }
+      ]
+    }
+  }
+}

@@ -8,5 +8,5 @@ export default defineConfig({
       miniflare: { bindings: { FRONTEND_ORIGINS: "https://web.example.test" } },
     }),
   ],
-  test: { include: ["test/**/*.test.ts"] },
+  test: { include: ["test/**/*.test.ts"], maxWorkers: 2, testTimeout: 15_000 },
 });

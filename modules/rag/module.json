@@ -1,0 +1,27 @@
+{
+  "id": "rag",
+  "requires": ["r2", "durable-objects"],
+  "api": "./features/rag/routes",
+  "dependencies": {
+    "apps/api": {
+      "zod": "^4.6.6"
+    }
+  },
+  "wrangler": {
+    "local": {
+      "vars": {
+        "RAG_MODE": "mock"
+      }
+    },
+    "preview": {
+      "vars": {
+        "RAG_MODE": "mock"
+      }
+    },
+    "production": {
+      "vars": {
+        "RAG_MODE": "mock"
+      }
+    }
+  }
+}

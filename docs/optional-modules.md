@@ -1,43 +1,60 @@
-# Optional modules
+# Module catalog
 
-Enable these capabilities in a project created from the template. Start with local Wrangler bindings and check Cloudflare quotas before provisioning. Each named Wrangler environment needs its own bindings, resource IDs, and secrets. Keep `remote` disabled for local development. Apply reviewed migrations to preview before production.
+Run these commands from the full-stack starter root. Install modules in a clean checkout or commit your current work first.
+
+```sh
+bun scripts/enable-modules.ts auth kv --dry-run
+bun scripts/enable-modules.ts auth kv
+bun install --frozen-lockfile
+bun run check
+```
+
+Each module has a checked-in manifest and overlays in `modules/`. The installer resolves prerequisites, checks destination files and config keys before writing, and records installed modules in `.starter-modules.json`. Check the printed files and commit them with the regenerated lockfile. Repeating an installed selection is a no-op. The installer expects a JSON-compatible Wrangler file, including when its extension is `.jsonc`. Use a clean migration history for the bundled auth snapshot. Projects with custom migrations should adapt the schema and generate their own compatible migration.
+
+| Module             | Prerequisites           | What you get                                                                                     |
+| ------------------ | ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `d1`               | None                    | Drizzle schema, migrations, typed repository, local seed and public fixture read                 |
+| `auth`             | `d1`                    | Better Auth, account UI, email/password sessions, roles and optional OAuth                       |
+| `r2`               | `auth`                  | Private owner-scoped upload, download, and deletion of UTF-8 text files                          |
+| `kv`               | None                    | Namespaced cache helpers with TTL and invalidation                                               |
+| `durable-objects`  | None                    | SQLite-backed counter, idempotent result storage, and fixed-window quota                         |
+| `queues-workflows` | `durable-objects`       | Job producer/consumer, bounded retries, dead-letter configuration, and persistent workflow steps |
+| `rag`              | `r2`, `durable-objects` | Private document ingest, retrieval, citations, usage caps, and opt-in cloud provider             |
+| `dashboard`        | `auth`                  | Authenticated CRUD reference app with shared Zod contracts                                       |
+| `rag-app`          | `rag`                   | Authenticated mock-first document Q&A reference app                                              |
+
+See the [utility recipes](utilities.md) for Turnstile, Cron Triggers, email delivery, i18next, PWA, Zustand, React Hook Form, and Recharts. These recipes are documentation and require project-specific integration.
 
 ## D1 and Drizzle
 
-1. From `apps/api`, run `bun add drizzle-orm` and `bun add -d drizzle-kit`.
-2. Add a `d1_databases` entry to the top-level Wrangler config for local development. The example ID identifies an isolated local database. Use real, distinct IDs for remote environments only after provisioning is approved.
+Run `bun run db:migrate:local` and optionally `bun run db:seed:local`. Visit the local Worker's `/api/v1/sample-items` to see the seeded fixture. Author schemas under `apps/api/src/db` and run `bun run db:generate`. Review the SQL and commit it with the Drizzle journal and snapshots. The sample repository needs the caller's authenticated owner ID for private operations. Apply a reviewed migration locally and in preview before production. [D1 migration documentation](https://developers.cloudflare.com/d1/reference/migrations/)
 
-   ```json
-   {
-     "binding": "DB",
-     "database_name": "starter-local",
-     "database_id": "00000000-0000-0000-0000-000000000001",
-     "migrations_dir": "drizzle"
-   }
-   ```
-
-3. Define tables with `drizzle-orm/sqlite-core` in `src/db/schema.ts`. Within the Worker, add `DB: D1Database` to the Hono bindings and use `drizzle(c.env.DB)` from `drizzle-orm/d1` in the appropriate feature. Put the schema and migrations in `packages/database` once they need to be shared by multiple workspaces.
-4. From `apps/api`, generate, review, and apply the migration locally. Commit the generated migration files and schema. Match Wrangler's migration pattern to the SQL layout emitted by the Drizzle Kit version you use.
-
-   ```sh
-   bun x --no-install drizzle-kit generate --dialect sqlite --schema ./src/db/schema.ts --out ./drizzle
-   bun x --no-install wrangler d1 migrations apply DB --local
-   ```
-
-[Drizzle D1 setup](https://orm.drizzle.team/docs/sqlite/connect-cloudflare-d1) · [Wrangler D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/)
+The generated Wrangler config uses a local fixture ID and deliberately distinct remote placeholders. Set approved real database IDs in the named environments. Keep the preview and production databases separate.
 
 ## Better Auth
 
-Build on D1 and Drizzle. Add `better-auth` and the supported Drizzle adapter to the API workspace. Configure Better Auth with the SQLite Drizzle adapter and generate its schema from the chosen plugins, then apply the schema through the D1 migration workflow. Mount the Hono handler at `/api/auth/*` for GET and POST and pass `c.req.raw`. Use environment bindings for the authentication secret and base URL. For local secrets, put the values in the ignored `apps/api/.dev.vars` file.
+Copy `apps/api/.dev.vars.example` to `apps/api/.dev.vars`, set `BETTER_AUTH_SECRET` to a newly generated secret of 32 or more characters, and run the local migrations. `openssl rand -hex 32` is one way to generate a secret. Start the apps with `bun run dev` and go to `/register` or `/login` through the Vite origin on port 5173. The API returns account information and independently enforces admin access. Registration always creates a standard user. Make admin changes through a reviewed operations procedure for the intended database.
 
-Use same-site frontend/API custom domains in production, such as `app.example.com` and `api.example.com`. Configure exact trusted origins, credentialed frontend requests and route-specific credentialed CORS for session endpoints. Keep Better Auth's CSRF checks enabled, enforce permissions in the Worker, and rate-limit sensitive routes. Test session cookies across origins, logout, unauthorized access, and rejected untrusted origins before release.
+For hosting, configure each Worker's bare HTTPS `BETTER_AUTH_URL`, allow the exact Pages frontend origin via `FRONTEND_ORIGINS`, and deploy on same-site HTTPS domains such as `app.example.com` and `api.example.com`. Put `BETTER_AUTH_SECRET` and any social credentials in the corresponding Worker's secrets. Use separate secrets per environment. The default module uses cookie sessions, Better Auth trusted-origin and CSRF checks, route-specific credentialed CORS, and D1-backed throttling. Browser requests carrying credentials must come from a configured origin.
 
-[Better Auth Drizzle adapter](https://better-auth.com/docs/adapters/drizzle) · [Better Auth with Hono](https://better-auth.com/docs/integrations/hono)
+Google and GitHub OAuth are configured only when both values are provided for the provider, using `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` or `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. Register the callback URL `<worker-origin>/api/auth/callback/<provider>` and add OAuth buttons using `authClient.signIn.social` if exposing social sign-in. Provider callbacks were not exercised locally.
 
-## R2
+Before publicly offering account verification or password recovery, connect and test a verified email sender. Configure Better Auth's verification and reset callbacks and confirm expiry, invalid-token handling, and rate limits. The starter provides email/password sessions with no outbound email. [Better Auth options](https://better-auth.com/docs/reference/options)
 
-Add `r2_buckets: [{ "binding": "FILES", "bucket_name": "starter-files-local" }]` to the local Wrangler configuration. Add `FILES: R2Bucket` to Hono's bindings and call `c.env.FILES.get(key)` or `put(key, body)` from the feature. Authorize file access and validate upload type and size. Use a separate bucket for each deployed environment. Check R2's current free allowance and billing setup before enabling it. [R2 local development](https://developers.cloudflare.com/r2/local-development/)
+## R2 and KV
 
-## KV
+The R2 example accepts authenticated `POST /api/v1/files` with a raw `text/plain` request of up to 256 KiB. `GET` and `DELETE /api/v1/files/:id` operate only in the signed-in owner's namespace. Downloads are attachments. Keep private buckets private and enforce authorization in the Worker. For public assets, use a separate approved public bucket/custom domain and a reviewed upload pipeline. Add account-specific storage quotas and retention before accepting public signups. [R2 local storage](https://developers.cloudflare.com/r2/local-development/)
 
-Add `kv_namespaces: [{ "binding": "CACHE", "id": "00000000000000000000000000000001" }]` for local use. Add `CACHE: KVNamespace` to Hono's bindings and use it for read-heavy configuration or disposable caches. Set TTLs where data can expire and account for eventual consistency. Use separate namespace IDs for deployed environments. [Local bindings](https://developers.cloudflare.com/workers/local-development/local-data/)
+KV provides cache read, write, and invalidate operations. Start with short TTLs. Cross-location reads and deletes are eventually consistent. Use D1 or Durable Objects for transactions, idempotency, or authorization decisions. [KV consistency](https://developers.cloudflare.com/kv/concepts/how-kv-works/)
+
+## Queues, Workflows, and Durable Objects
+
+Call `enqueue(env.JOBS, message, stableJobId)` from an authorized Worker feature. A worker acknowledges completed or deliberately discarded invalid deliveries, retries failures, and uses configured dead-letter handling after the retry limit. Reuse the same job ID across retries. The sample persists one result per ID in a Durable Object. Use a transactional outbox or a provider's idempotency key before applying irreversible external effects. To run the sample workflow, call `env.JOB_WORKFLOW.create({ id, params: { id, message } })`. Its labeled steps validate, normalize, and persist output.
+
+Local tests exercise emulator delivery, deduplication, and workflow completion. Queue latency, retry scheduling, dead-letter operations, and production quotas require Cloudflare-side validation. When authorized, create queues separately and replace both named-environment placeholders. For total ordering or presence across clients, use a Durable Object per coordination key. The sample Durable Object has no public RPC endpoint. [Workflows local development](https://developers.cloudflare.com/workflows/build/local-development/)
+
+## AI and RAG
+
+The app uses deterministic lexical embeddings and extractive answers locally. Documents are owner-scoped in R2. The API enforces byte and character limits and uses Durable Objects for per-user request limits. Source excerpts come from storage and render as text in the browser.
+
+Cloud mode requires deliberate configuration of an `AI` Workers AI binding, a `VECTORS` Vectorize index, `RAG_MODE=cloud`, `RAG_EMBEDDING_MODEL`, and `RAG_ANSWER_MODEL`. The embedding model output must match the index dimensions. Preview and production need separate indexes and storage. Vector indexing is asynchronous, so a recently ingested document may need a later query. Configure budget enforcement, retention, moderation, and service limits before accepting real traffic. An external provider can implement the same `Provider` interface with its own authentication and quotas. No inference is needed for local tests. Keep OCR, ASR, training and GPU work outside Workers. [Vectorize API](https://developers.cloudflare.com/vectorize/reference/client-api/)

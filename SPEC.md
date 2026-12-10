@@ -9,3 +9,5 @@ Cloudflare Web Starter is a reusable, free-first full-stack GitHub template base
 - Run Biome, TypeScript, Vitest, and both production builds at each milestone. Cover the browser-to-Worker flow with Playwright.
 - Keep D1 with Drizzle, Better Auth, R2, and KV opt-in. Provide local setup and deployment guidance without installing their dependencies in the base project.
 - Enable the GitHub template setting. Cloudflare provisioning, paid services, and production releases require explicit approval.
+
+The ecosystem includes isolated reference applications, a local Bun scaffolder, and a portable agent skill. Optional features must be installable on demand and work with local emulators or deterministic providers. The CLI validates names, shows dry runs, resolves dependencies, and rejects conflicting files.

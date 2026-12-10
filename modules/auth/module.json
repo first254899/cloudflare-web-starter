@@ -1,0 +1,43 @@
+{
+  "id": "auth",
+  "requires": ["d1"],
+  "api": "./features/auth/routes",
+  "web": "./features/auth/routes",
+  "dependencies": {
+    "apps/api": {
+      "better-auth": "1.7.30",
+      "@better-auth/drizzle-adapter": "1.7.30"
+    },
+    "apps/web": {
+      "better-auth": "1.7.30"
+    }
+  },
+  "wrangler": {
+    "local": {
+      "compatibility_flags": ["nodejs_compat"],
+      "vars": {
+        "BETTER_AUTH_URL": "http://127.0.0.1:5173"
+      }
+    },
+    "preview": {
+      "vars": {
+        "BETTER_AUTH_URL": "https://replace-me-preview.workers.dev"
+      }
+    },
+    "production": {
+      "vars": {
+        "BETTER_AUTH_URL": "https://replace-me-production.workers.dev"
+      }
+    }
+  },
+  "migration": {
+    "idx": 1,
+    "version": "6",
+    "when": 1796907350790,
+    "tag": "0001_auth",
+    "breakpoints": true
+  },
+  "scripts": {
+    "test:reference": "playwright test --config playwright.reference.config.ts"
+  }
+}

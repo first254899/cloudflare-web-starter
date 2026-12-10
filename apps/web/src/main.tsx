@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
+import { optionalRoutes } from "./optional";
 import { Home } from "./pages/home";
 import "./styles/globals.css";
 
@@ -14,6 +15,7 @@ createRoot(root).render(
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Home />} />
+          {optionalRoutes}
           <Route path="*" element={<p>Page not found.</p>} />
         </Routes>
       </BrowserRouter>

@@ -1,0 +1,57 @@
+{
+  "id": "d1",
+  "api": "./features/items/routes",
+  "dependencies": {
+    "apps/api": {
+      "drizzle-orm": "0.45.4"
+    },
+    "apps/api:devDependencies": {
+      "drizzle-kit": "0.31.11"
+    }
+  },
+  "scripts": {
+    "db:generate": "cd apps/api && bun x --no-install drizzle-kit generate",
+    "db:migrate:local": "cd apps/api && bun x --no-install wrangler d1 migrations apply DB --local",
+    "db:seed:local": "cd apps/api && bun x --no-install wrangler d1 execute DB --local --file=drizzle/seed.sql"
+  },
+  "wrangler": {
+    "local": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "starter-local",
+          "database_id": "00000000-0000-0000-0000-000000000001",
+          "migrations_dir": "drizzle/migrations"
+        }
+      ]
+    },
+    "preview": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "replace-me-preview-db",
+          "database_id": "00000000-0000-0000-0000-000000000002",
+          "migrations_dir": "drizzle/migrations"
+        }
+      ]
+    },
+    "production": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "replace-me-production-db",
+          "database_id": "00000000-0000-0000-0000-000000000003",
+          "migrations_dir": "drizzle/migrations"
+        }
+      ]
+    }
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils@3.3.2": {
+      "esbuild": "0.28.2"
+    },
+    "drizzle-kit@0.31.11": {
+      "esbuild": "0.28.2"
+    }
+  }
+}

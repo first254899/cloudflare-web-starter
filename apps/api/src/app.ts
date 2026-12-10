@@ -1,9 +1,12 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
+import { corsPolicy } from "./cors-policy";
 import { healthRoutes } from "./features/health/routes";
+import { installOptional } from "./optional";
 
-export const app = new Hono<{ Bindings: { FRONTEND_ORIGINS: string } }>();
+export type StarterApp = Hono<{ Bindings: Env }>;
+export const app: StarterApp = new Hono();
 
 app.use("*", secureHeaders());
 app.use("*", async (c, next) => {
@@ -11,14 +14,17 @@ app.use("*", async (c, next) => {
     origin.trim(),
   );
   c.header("Cache-Control", "no-store");
+  const policy = corsPolicy(c.req.path);
   return cors({
     origin: (origin) => (allowedOrigins.includes(origin) ? origin : undefined),
-    allowMethods: ["GET", "HEAD"],
-    allowHeaders: ["Accept"],
+    allowMethods: policy?.methods ?? ["GET", "HEAD"],
+    allowHeaders: policy?.headers ?? ["Accept"],
+    credentials: policy?.credentials ?? false,
   })(c, next);
 });
 
 app.route("/api/v1/health", healthRoutes);
+installOptional(app);
 
 app.notFound((c) =>
   c.json({ error: { code: "NOT_FOUND", message: "Route not found." } }, 404),
