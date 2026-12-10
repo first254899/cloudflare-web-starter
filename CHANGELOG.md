@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 | Unreleased
+## 1.0.0
 
 - Added opt-in D1/Drizzle, Better Auth, private R2, KV, Durable Objects, Queues/Workflows, and deterministic-first AI/RAG modules.
 - Added authenticated account, owned CRUD dashboard, and document Q&A reference projects.

@@ -63,3 +63,7 @@ Add features in the corresponding app's `src/features` directory. Put browser/AP
 See the [optional modules](docs/optional-modules.md), [specification](SPEC.md), and [architecture](ARCHITECTURE.md).
 
 See the [security review](docs/security-review.md), [release checklist and troubleshooting](docs/release.md), and [changelog](CHANGELOG.md).
+
+## License
+
+This project is available under the [MIT License](LICENSE).

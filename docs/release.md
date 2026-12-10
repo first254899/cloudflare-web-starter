@@ -2,7 +2,7 @@
 
 - Verify the template default branch, all supported profiles, the generated lockfiles, local migrations, and the installed reference apps.
 - Review the [security audit](security-review.md), deployment guard tests, and unresolved cloud-only features.
-- Require a green PR and explicitly confirm repository visibility and the license decision. The repository currently has no license file. MIT is proposed for permissive reuse, subject to the owner's approval.
+- Require a green PR. The owner approved public visibility and the [MIT license](../LICENSE) for 1.0.0.
 - Obtain explicit approval before merging, publishing packages or releases, or provisioning and deploying to Cloudflare. Review separate preview and production bindings, secrets, DNS names, quotas, and rollback instructions before an authorized release.
 
 ## Compatibility
