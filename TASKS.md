@@ -14,3 +14,18 @@ Cloudflare resources and optional modules are activated by projects created from
 - [x] Passed lint, strict type checking, both builds, actionlint, the local dev proxy smoke test, and five preview/production branch-guard cases. Missing and invalid Pages API origins failed as expected. Preview and production Worker dry runs used distinct bindings and disabled auto-provisioning.
 
 Live Cloudflare credentials, custom domains, and release execution are outside the local checks. Optional modules remain opt-in.
+
+## ## P3–P8 | Starter ecosystem
+
+- [x] P3. Added opt-in D1/Drizzle, Better Auth, private R2, KV, Durable Objects, Queues/Workflows, and RAG modules. Each installed independently in WSL. The combined suite passed 18 Workers tests. Applied and seeded both local migrations. Drizzle generation reported no schema drift. Added dependency-free utility recipes.
+- [x] P4. Added isolated account, CRUD dashboard, and mock Q&A reference apps. The combined Chromium reference suite passed all 3 tests. The dashboard Worker test also verifies separate users and rejects untrusted write origins.
+- [x] P5. Generated static, fullstack, saas, and ai-rag profiles. Their applicable Vitest totals were 0, 7, 10, and 14. Browser totals were 1, 3, 2, and 2. Dry-run, traversal, reserved names, existing target, secret exclusion, module collision, and symlink checks passed. Windows CLI dry run, generation, and collision refusal passed.
+- [x] P6. Added the portable skill, references, templates, and installation instructions. The skill validator passed. The global skill was preserved.
+- [x] P7. Passed workflow lint, 3 release configuration tests, and both deployment dry runs. Fixed an optional Drizzle tooling advisory with scoped esbuild overrides. Bun reported no advisories in the base or combined installation after the fix.
+- [x] P8. Prepared the 1.0.0 release notes, module and profile guides, compatibility matrix, troubleshooting, audit, and release checklist. The repository remains ready for review, with license selection and any live deployment awaiting owner approval.
+
+The final base check used frozen installation, `bun run check`, and `bun run test:e2e` in WSL. All exited 0. Those commands cover lint, strict types, 7 Vitest tests, both production builds, and 3 Chromium tests. The installed module combination passed frozen installation, migration generation, migrations and seed, and `bun run check` with exit 0. The separate reference suite also exited 0.
+
+Earlier runs exposed workerd cold-start contention, shared registration throttles in browser fixtures, and a scaffold copy error after exclusive directory creation. The fixed tests limit emulator concurrency, use separate reference state, verify cross-owner access at the HTTP layer, and safely copy into the exclusively created directory.
+
+Live credentials, production domains, OAuth callbacks, real email, cloud-only delivery guarantees, and paid inference remain outside the verification. No resources were provisioned.

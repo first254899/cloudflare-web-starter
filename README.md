@@ -15,6 +15,10 @@ Open [the local frontend](http://127.0.0.1:5173) or [the Worker health endpoint]
 
 The web app uses the local Worker proxy by default. For an HTTPS Worker, copy `apps/web/.env.example` to `apps/web/.env.local` and set `VITE_API_ORIGIN` to the bare Worker origin. Add the local frontend origin to that Worker's allowlist if you intend to make requests to it from your browser. Treat all `VITE_*` values as public.
 
+## Scaffold a profile
+
+Run `bun scripts/create-cloudflare-app.ts my-project --profile fullstack` from a clean template checkout. Use `static` for Pages-only, `saas` for the authenticated dashboard, or `ai-rag` for mock-first document Q&A. Add optional integrations with `bun scripts/enable-modules.ts <module> --dry-run`. See the [CLI guide](docs/cli.md), [module catalog](docs/optional-modules.md), [reference apps](examples/README.md), and [agent skill installation](docs/agent-skill.md).
+
 ## Verify changes
 
 | Command             | Result                                                                                  |
@@ -48,7 +52,7 @@ Only proceed after the project owner approves provisioning or release. Start wit
 
 6. Check the Worker health response and confirm that the released Pages site shows **API online**. Record the Pages deployment, Worker version, and commit. Use the prior compatible Worker version and Pages deployment for rollback. Review data compatibility before rolling back after migrations. [Worker rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) · [Pages rollbacks](https://developers.cloudflare.com/pages/configuration/rollbacks/)
 
-For an approved local Worker release, authenticate Wrangler with credentials scoped to the intended account, check out the green `preview` or `main` commit, and run `bun x --no-install wrangler deploy --env preview --no-x-provision --autoconfig=false` from `apps/api`. Use `--env production` for an explicitly approved production release. The workflow uses the same flags to disable automatic binding provisioning and framework detection.
+For an approved local Worker release, run `bun scripts/check-release-config.ts preview` or `bun scripts/check-release-config.ts production` from the root, then authenticate Wrangler with credentials scoped to the intended account, check out the green `preview` or `main` commit, and run `bun x --no-install wrangler deploy --env preview --no-x-provision --autoconfig=false` from `apps/api`. Use `--env production` for an explicitly approved production release. The workflow uses the same flags to disable automatic binding provisioning and framework detection.
 
 Use Wrangler secrets for Worker runtime secrets, separately for each environment. Enable monitoring as needed after reviewing service quotas. The deployment workflow handles the Worker. Pages remains a separate static project.
 
@@ -57,3 +61,5 @@ Use Wrangler secrets for Worker runtime secrets, separately for each environment
 Add features in the corresponding app's `src/features` directory. Put browser/API contracts in `packages/shared`. To add a shadcn component, run `bun x shadcn@latest add <component>` from `apps/web` and review the generated files and dependencies.
 
 See the [optional modules](docs/optional-modules.md), [specification](SPEC.md), and [architecture](ARCHITECTURE.md).
+
+See the [security review](docs/security-review.md), [release checklist and troubleshooting](docs/release.md), and [changelog](CHANGELOG.md).
