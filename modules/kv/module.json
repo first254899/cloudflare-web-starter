@@ -1,0 +1,29 @@
+{
+  "id": "kv",
+  "wrangler": {
+    "local": {
+      "kv_namespaces": [
+        {
+          "binding": "CACHE",
+          "id": "00000000000000000000000000000001"
+        }
+      ]
+    },
+    "preview": {
+      "kv_namespaces": [
+        {
+          "binding": "CACHE",
+          "id": "00000000000000000000000000000002"
+        }
+      ]
+    },
+    "production": {
+      "kv_namespaces": [
+        {
+          "binding": "CACHE",
+          "id": "00000000000000000000000000000003"
+        }
+      ]
+    }
+  }
+}

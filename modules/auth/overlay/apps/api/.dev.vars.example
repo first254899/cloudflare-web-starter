@@ -1,0 +1,6 @@
+# Generate a different secret per project and environment, for example with openssl rand -hex 32.
+BETTER_AUTH_SECRET=
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=
+# GITHUB_CLIENT_ID=
+# GITHUB_CLIENT_SECRET=

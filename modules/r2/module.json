@@ -1,0 +1,31 @@
+{
+  "id": "r2",
+  "requires": ["auth"],
+  "api": "./features/files/routes",
+  "wrangler": {
+    "local": {
+      "r2_buckets": [
+        {
+          "binding": "FILES",
+          "bucket_name": "starter-files-local"
+        }
+      ]
+    },
+    "preview": {
+      "r2_buckets": [
+        {
+          "binding": "FILES",
+          "bucket_name": "replace-me-files-preview"
+        }
+      ]
+    },
+    "production": {
+      "r2_buckets": [
+        {
+          "binding": "FILES",
+          "bucket_name": "replace-me-files-production"
+        }
+      ]
+    }
+  }
+}
