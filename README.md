@@ -1,2 +1,57 @@
-# cloudflare-web-starter
-Cloudflare Pages and Workers starter with React, Hono and Bun Workspaces.
+# Cloudflare Web Starter
+
+A Bun Workspaces template for a React SPA on Cloudflare Pages and a separate Hono REST API on Cloudflare Workers. The included health page demonstrates a Worker request through TanStack Query and validates the result against a shared Zod schema.
+
+## Start a project
+
+On GitHub, select **Use this template → Create a new repository**. Clone the new repository. Use Bun 1.4.5 and Node.js 24 LTS, then run these commands from the repository root.
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+Open [the local frontend](http://127.0.0.1:5173) or [the Worker health endpoint](http://127.0.0.1:8787/api/v1/health). To run either process separately, use `bun run dev:web` or `bun run dev:api`. Local development uses Wrangler's local runtime and needs no Cloudflare account or bindings. Ports 5173 and 8787 must be available. If native Windows `workerd` fails to start, run the repository under Ubuntu in WSL with Linux versions of Node and Bun.
+
+The web app uses the local Worker proxy by default. For an HTTPS Worker, copy `apps/web/.env.example` to `apps/web/.env.local` and set `VITE_API_ORIGIN` to the bare Worker origin. Add the local frontend origin to that Worker's allowlist if you intend to make requests to it from your browser. Treat all `VITE_*` values as public.
+
+## Verify changes
+
+| Command             | Result                                                                        |
+| ------------------- | ----------------------------------------------------------------------------- |
+| `bun run lint`      | Biome lint, formatting, and import checks                                     |
+| `bun run format`    | Apply Biome formatting                                                        |
+| `bun run typecheck` | Generate Worker types and check strict TypeScript                             |
+| `bun run test`      | Run Vitest in the local Workers runtime                                       |
+| `bun run build`     | Build static Pages assets and bundle the Worker with Wrangler in dry-run mode |
+| `bun run check`     | Run lint, type checking, Vitest, and both builds                              |
+| `bun run test:e2e`  | Build and serve the frontend, start a local Worker, and run Playwright        |
+
+Install the browser once with `bun x --no-install playwright install chromium`. On Linux, add `--with-deps` if browser system libraries are missing. Playwright uses ports 4173 and 8787. Stop any process already using those ports before running it.
+
+## Deploy to Cloudflare
+
+Only proceed after the project owner approves provisioning or release. Start with [Workers Free](https://developers.cloudflare.com/workers/platform/pricing/) and check [Pages limits](https://developers.cloudflare.com/pages/platform/limits/) for the project. The base app needs a Pages project and two Worker environments for independent preview and production releases.
+
+1. Choose a Pages project name and unique Worker names in `apps/api/wrangler.jsonc`. Replace each `FRONTEND_ORIGINS` value with the exact environment-specific origin. Use `https://preview.<project>.pages.dev` for the stable preview branch alias and `https://<project>.pages.dev` or your custom origin for production. Add further origins only by listing them explicitly, separated by commas.
+2. In GitHub, create `preview` and `production` environments. Set each environment's `CLOUDFLARE_ACCOUNT_ID` variable and scoped `CLOUDFLARE_API_TOKEN` secret. Policies permitting, restrict each environment to its corresponding branch and require a production reviewer. Worker releases require a manual dispatch and the full CI suite for that ref.
+3. Push the `preview` branch and run **Deploy Worker** on it with target `preview`. Use the Worker URL printed by Wrangler as the Pages preview API origin. Create a Git-integrated Pages project after approval, with production branch `main`. Disable automatic production deployments and allow preview deployments for the `preview` branch. Project creation can trigger an initial build, so complete the initial production setup only after approval. [Pages Git integration](https://developers.cloudflare.com/pages/configuration/git-integration/) · [Branch deployment controls](https://developers.cloudflare.com/pages/configuration/branch-build-controls/)
+4. Set the Pages build root to the repository root, the build command to `bun install --frozen-lockfile && bun run --filter @starter/web build`, and the output directory to `apps/web/dist`. Set `SKIP_DEPENDENCY_INSTALL=true`, `BUN_VERSION=1.4.5`, `NODE_VERSION=24.22.1`, and the appropriate `VITE_API_ORIGIN` separately for preview and production. Use the stable preview alias for testing the browser API call. [Pages build image](https://developers.cloudflare.com/pages/configuration/build-image/)
+5. For production, choose a green `main` commit and obtain explicit release approval. Run **Deploy Worker** from `main` with target `production`. From the same commit, set `VITE_API_ORIGIN` to the deployed production Worker HTTPS origin and set `CF_PAGES=1` so the build requires it. With Wrangler authenticated for the Pages project, run:
+
+   ```sh
+   bun install --frozen-lockfile
+   bun run --filter @starter/web build
+   cd apps/api
+   bun x --no-install wrangler pages deploy ../web/dist --project-name <pages-project> --branch main
+   ```
+
+6. Check the Worker health response and confirm that the released Pages site shows **API online**. Record the Pages deployment, Worker version, and commit. Use the prior compatible Worker version and Pages deployment for rollback. Review data compatibility before rolling back after migrations. [Worker rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) · [Pages rollbacks](https://developers.cloudflare.com/pages/configuration/rollbacks/)
+
+Use Wrangler secrets for Worker runtime secrets, separately for each environment. Enable monitoring as needed after reviewing service quotas. The deployment workflow handles the Worker. Pages remains a separate static project.
+
+## Extend the starter
+
+Add features in the corresponding app's `src/features` directory. Put browser/API contracts in `packages/shared`. To add a shadcn component, run `bun x shadcn@latest add <component>` from `apps/web` and review the generated files and dependencies.
+
+See the [optional modules](docs/optional-modules.md), [specification](SPEC.md), and [architecture](ARCHITECTURE.md).

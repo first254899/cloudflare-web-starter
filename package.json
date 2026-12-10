@@ -1,0 +1,30 @@
+{
+  "name": "cloudflare-web-starter",
+  "private": true,
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun run --parallel dev:web dev:api",
+    "dev:web": "bun run --filter @starter/web dev",
+    "dev:api": "bun run --filter @starter/api dev",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "typecheck": "bun run --filter @starter/api typecheck && bun run --filter @starter/web typecheck && tsc --noEmit",
+    "test": "bun run --filter @starter/api test",
+    "build": "bun run --filter @starter/web build && bun run --filter @starter/api build",
+    "check": "bun run lint && bun run typecheck && bun run test && bun run build",
+    "test:e2e": "bun run --filter @starter/web build && playwright test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.0",
+    "typescript": "~5.9.3",
+    "@playwright/test": "^1.58.0",
+    "@types/node": "^24.0.0"
+  }
+}
