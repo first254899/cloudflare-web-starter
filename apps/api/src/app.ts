@@ -13,7 +13,8 @@ app.use("*", async (c, next) => {
   c.header("Cache-Control", "no-store");
   return cors({
     origin: (origin) => (allowedOrigins.includes(origin) ? origin : undefined),
-    allowMethods: ["GET"],
+    allowMethods: ["GET", "HEAD"],
+    allowHeaders: ["Accept"],
   })(c, next);
 });
 

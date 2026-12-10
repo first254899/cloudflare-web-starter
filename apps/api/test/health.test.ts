@@ -25,6 +25,7 @@ it("returns the shared error format for unknown routes", async () => {
 it.each([
   ["https://web.example.test", "https://web.example.test"],
   ["https://web.example.test.invalid", null],
+  ["null", null],
 ])(
   "allows preflight only for the configured origin (%s)",
   async (origin, allowed) => {
@@ -37,3 +38,27 @@ it.each([
     expect(response.headers.get("Access-Control-Allow-Credentials")).toBeNull();
   },
 );
+
+it("returns CORS headers on allowed browser GET requests", async () => {
+  const origin = "https://web.example.test";
+  const response = await exports.default.fetch(healthUrl, {
+    headers: { Origin: origin },
+  });
+  expect(response.status).toBe(200);
+  expect(response.headers.get("Access-Control-Allow-Origin")).toBe(origin);
+  expect(response.headers.get("Access-Control-Allow-Credentials")).toBeNull();
+  expect(response.headers.get("Vary")).toContain("Origin");
+});
+
+it("advertises only known methods and headers during preflight", async () => {
+  const response = await exports.default.fetch(healthUrl, {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://web.example.test",
+      "Access-Control-Request-Method": "GET",
+      "Access-Control-Request-Headers": "accept, x-unexpected",
+    },
+  });
+  expect(response.headers.get("Access-Control-Allow-Headers")).toBe("Accept");
+  expect(response.headers.get("Access-Control-Allow-Methods")).toBe("GET,HEAD");
+});

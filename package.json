@@ -19,7 +19,7 @@
     "test": "bun run --filter @starter/api test",
     "build": "bun run --filter @starter/web build && bun run --filter @starter/api build",
     "check": "bun run lint && bun run typecheck && bun run test && bun run build",
-    "test:e2e": "bun run --filter @starter/web build && playwright test"
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.0",
