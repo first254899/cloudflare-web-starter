@@ -10,12 +10,12 @@
     "preview": {
       "name": "cloudflare-web-starter-api-preview",
       "vars": {
-        "FRONTEND_ORIGINS": "https://preview.cloudflare-web-starter-preview.pages.dev"
+        "FRONTEND_ORIGINS": "https://preview.cloudflare-web-starter.pages.dev"
       }
     },
     "production": {
       "name": "cloudflare-web-starter-api-production",
-      "vars": { "FRONTEND_ORIGINS": "https://REPLACE-ME.pages.dev" }
+      "vars": { "FRONTEND_ORIGINS": "https://cloudflare-web-starter.pages.dev" }
     }
   }
 }
