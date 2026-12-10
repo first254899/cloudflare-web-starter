@@ -16,7 +16,11 @@ function bareHttps(raw: unknown) {
   if (typeof raw !== "string") return false;
   try {
     const url = new URL(raw);
-    return url.protocol === "https:" && url.origin === raw;
+    return (
+      url.protocol === "https:" &&
+      url.origin === raw &&
+      !url.hostname.includes("*")
+    );
   } catch {
     return false;
   }
@@ -52,7 +56,6 @@ function checkScope(name: string, config: RecordData) {
     );
   if (vars?.BETTER_AUTH_URL !== undefined && !bareHttps(vars.BETTER_AUTH_URL))
     throw new Error(`Use a bare HTTPS BETTER_AUTH_URL for ${name}.`);
-  return origins;
 }
 
 export function checkReleaseConfig(config: RecordData, target: string) {
@@ -71,8 +74,19 @@ export function checkReleaseConfig(config: RecordData, target: string) {
     throw new Error("Set distinct Worker names for preview and production.");
   }
   checkScope(target, target === "preview" ? preview : production);
-  const left = (preview.vars as RecordData)?.FRONTEND_ORIGINS;
-  const right = (production.vars as RecordData)?.FRONTEND_ORIGINS;
+  const previewVars = preview.vars as RecordData | undefined;
+  const productionVars = production.vars as RecordData | undefined;
+  const previewAuth = previewVars?.BETTER_AUTH_URL;
+  if (
+    typeof previewAuth === "string" &&
+    previewAuth === productionVars?.BETTER_AUTH_URL
+  ) {
+    throw new Error(
+      "Preview and production must use separate BETTER_AUTH_URL values.",
+    );
+  }
+  const left = previewVars?.FRONTEND_ORIGINS;
+  const right = productionVars?.FRONTEND_ORIGINS;
   if (
     typeof left === "string" &&
     typeof right === "string" &&

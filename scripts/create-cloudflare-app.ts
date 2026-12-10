@@ -100,7 +100,12 @@ function copyTemplate(stage: string, staticOnly: boolean) {
       filter(path) {
         const name = basename(path);
         const relative = path.slice(template.length).replaceAll("\\", "/");
-        if (ignore.has(name) || omitted.has(relative)) return false;
+        if (
+          ignore.has(name) ||
+          omitted.has(relative) ||
+          relative === "scripts/create-cloudflare-app.test.ts"
+        )
+          return false;
         if (
           /^\.(?:env|dev\.vars)(?:\.|$)/.test(name) &&
           !name.endsWith(".example")
@@ -220,7 +225,18 @@ export async function main(args: string[]) {
       "",
       `Modules: ${selected.join(", ") || "none"}`,
       "",
-      "Run `bun install` if you skipped installation, then `bun run dev`. See the [starter guide](README.md) and [module catalog](docs/optional-modules.md).",
+      ...(!install
+        ? [
+            "## Finish setup after --no-install",
+            "",
+            "```sh",
+            "bun install",
+            "bun x --no-install biome check --write .",
+            "```",
+            "",
+          ]
+        : []),
+      "Run `bun run dev`. See the [starter guide](README.md) and [module catalog](docs/optional-modules.md).",
       "",
     ].join("\n");
     writeFileSync(join(stage, "PROJECT.md"), projectGuide);

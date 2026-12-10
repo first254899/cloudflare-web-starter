@@ -29,3 +29,9 @@ The final base check used frozen installation, `bun run check`, and `bun run tes
 Earlier runs exposed workerd cold-start contention, shared registration throttles in browser fixtures, and a scaffold copy error after exclusive directory creation. The fixed tests limit emulator concurrency, use separate reference state, verify cross-owner access at the HTTP layer, and safely copy into the exclusively created directory.
 
 Live credentials, production domains, OAuth callbacks, real email, cloud-only delivery guarantees, and paid inference remain outside the verification. No resources were provisioned.
+
+## PR #1 review follow-up
+
+- [x] Reject wildcard HTTPS hostnames in frontend and Better Auth origins, and reject shared Better Auth URLs across preview and production.
+- [x] Document deferred installation and formatting in the generated project guide. CI scaffolds a SaaS fixture with `--no-install`, follows its guide, reinstalls from the resulting frozen lockfile, and checks lint.
+- [x] Passed frozen install, lint, strict types, 7 Worker tests, both builds, 6 script tests, 3 Playwright tests, and actionlint in WSL. All 6 script tests also passed on native Windows.

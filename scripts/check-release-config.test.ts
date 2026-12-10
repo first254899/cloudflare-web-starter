@@ -48,3 +48,45 @@ test("rejects reuse across release environments", () => {
     /separate frontend origins/,
   );
 });
+
+test("rejects wildcard hostnames in frontend and auth origins", () => {
+  const config = fixture();
+  for (const origin of ["https://*.example.test", "https://%2A.example.test"]) {
+    config.env.production.vars.FRONTEND_ORIGINS = origin;
+    assert.throws(
+      () => checkReleaseConfig(config, "production"),
+      /exact HTTPS/,
+    );
+  }
+  config.env.production.vars.FRONTEND_ORIGINS = "https://app.example.test";
+  const vars = Object.assign(config.env.production.vars, {
+    BETTER_AUTH_URL: "https://*.example.test",
+  });
+  assert.throws(
+    () => checkReleaseConfig(config, "production"),
+    /BETTER_AUTH_URL/,
+  );
+  vars.BETTER_AUTH_URL = "https://api.example.test";
+  assert.doesNotThrow(() => checkReleaseConfig(config, "production"));
+});
+
+test("requires distinct auth URLs when both environments configure auth", () => {
+  const config = fixture();
+  const preview = Object.assign(config.env.preview.vars, {
+    BETTER_AUTH_URL: "https://preview-api.example.test",
+  });
+  assert.doesNotThrow(() => checkReleaseConfig(config, "production"));
+  const production = Object.assign(config.env.production.vars, {
+    BETTER_AUTH_URL: "https://production-api.example.test",
+  });
+  assert.doesNotThrow(() => checkReleaseConfig(config, "preview"));
+  assert.doesNotThrow(() => checkReleaseConfig(config, "production"));
+
+  production.BETTER_AUTH_URL = preview.BETTER_AUTH_URL;
+  for (const target of ["preview", "production"]) {
+    assert.throws(
+      () => checkReleaseConfig(config, target),
+      /separate BETTER_AUTH_URL/,
+    );
+  }
+});
