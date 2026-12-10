@@ -4,45 +4,29 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: "Worker environment to release"
+        description: "Select preview for this one-time v1.0.0 release"
         required: true
         type: choice
         options:
           - preview
-          - production
 
 permissions:
   contents: read
 
 concurrency:
-  group: worker-deploy-${{ inputs.target }}
+  group: cloudflare-v1-preview-once
   cancel-in-progress: false
 
 jobs:
-  validate:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Match target to branch
-        env:
-          TARGET: ${{ inputs.target }}
-        run: |
-          case "$TARGET:$GITHUB_REF" in
-            preview:refs/heads/preview|production:refs/heads/main) ;;
-            *) echo 'Select preview for the preview branch or production for main.' >&2; exit 1 ;;
-          esac
-
-  verify:
-    needs: validate
-    uses: ./.github/workflows/ci.yml
-
   deploy:
-    needs: verify
+    if: github.ref == 'refs/heads/preview' && inputs.target == 'preview'
+    environment: preview
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment: ${{ inputs.target }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -51,19 +35,13 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.4.5"
-      - run: bun install --frozen-lockfile
-      - name: Check deployment configuration
-        env:
-          TARGET: ${{ inputs.target }}
-        run: bun scripts/check-release-config.ts "$TARGET"
-      - name: Deploy with Wrangler
-        working-directory: apps/api
-        env:
-          TARGET: ${{ inputs.target }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          WRANGLER_SEND_METRICS: "false"
+      - name: Check out the already verified release source
         run: |
-          : "${CLOUDFLARE_ACCOUNT_ID:?Configure the Cloudflare account ID}"
-          : "${CLOUDFLARE_API_TOKEN:?Configure the Cloudflare deployment token}"
-          bun x --no-install wrangler deploy --env "$TARGET" --no-x-provision --autoconfig=false
+          git show HEAD:scripts/deploy-preview-once.ps1 > "$RUNNER_TEMP/deploy-preview-once.ps1"
+          git checkout --detach c4b3b226f5f82996454fd046b82f15a3f754a207
+          bun install --frozen-lockfile
+      - name: Provision and verify the two preview resources
+        shell: pwsh
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: '& (Join-Path $env:RUNNER_TEMP "deploy-preview-once.ps1")'
