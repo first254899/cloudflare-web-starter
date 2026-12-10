@@ -90,6 +90,19 @@ function Invoke-Preview {
         throw 'An approved resource already exists. Inspect it before retrying; no new actions were attempted.'
     }
 
+    Push-Location apps/api
+    try {
+        & bun x --no-install wrangler deploy --env preview --no-x-provision --autoconfig=false --message "v1.0.0 preview $previewCommit" | ForEach-Object { Log-Result $_ }
+        if ($LASTEXITCODE -ne 0) { throw 'Wrangler did not confirm the Worker deployment.' }
+    } finally { Pop-Location }
+    $health = Get-LiveUrl "$worker/api/v1/health" @{ Origin = $frontend }
+    if ($health.StatusCode -ne 200 -or $health.Headers['Access-Control-Allow-Origin'] -ne $frontend) {
+        throw 'The Worker did not pass the health and allowed-origin checks.'
+    }
+    $disallowed = Get-LiveUrl "$worker/api/v1/health" @{ Origin = 'https://example.org' }
+    if ($disallowed.Headers['Access-Control-Allow-Origin']) { throw 'The Worker allowed an unrelated origin.' }
+    Log-Result "Worker deployed and verified CORS at $worker/api/v1/health."
+
     $body = @{
         name = $project
         production_branch = 'main'
@@ -131,19 +144,6 @@ function Invoke-Preview {
         throw 'The new Pages project already has deployment records; stopped before deploying either app.'
     }
     Log-Result 'Pages project created with GitHub integration, automatic deployments disabled, and zero deployment records.'
-
-    Push-Location apps/api
-    try {
-        & bun x --no-install wrangler deploy --env preview --no-x-provision --autoconfig=false --message "v1.0.0 preview $previewCommit" | ForEach-Object { Log-Result $_ }
-        if ($LASTEXITCODE -ne 0) { throw 'Wrangler did not confirm the Worker deployment.' }
-    } finally { Pop-Location }
-    $health = Get-LiveUrl "$worker/api/v1/health" @{ Origin = $frontend }
-    if ($health.StatusCode -ne 200 -or $health.Headers['Access-Control-Allow-Origin'] -ne $frontend) {
-        throw 'The Worker did not pass the health and allowed-origin checks.'
-    }
-    $disallowed = Get-LiveUrl "$worker/api/v1/health" @{ Origin = 'https://example.org' }
-    if ($disallowed.Headers['Access-Control-Allow-Origin']) { throw 'The Worker allowed an unrelated origin.' }
-    Log-Result "Worker deployed and verified CORS at $worker/api/v1/health."
 
     & bun run --filter '@starter/web' build | ForEach-Object { Log-Result $_ }
     if ($LASTEXITCODE -ne 0) { throw 'The Pages artifact build failed.' }
